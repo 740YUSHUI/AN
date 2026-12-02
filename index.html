@@ -12,7 +12,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>AN</title>
-<!-- Supabase JS 库：邮箱登录 / 注册 / 登录状态保持 -->
+<!-- Supabase JS 库：邮箱登录 / 注册 / 登录状态保持（库加载失败时页面会自动切换到内置通道） -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 
 <script>
@@ -26876,96 +26876,201 @@ createApp({
 </script>
 
 <script>
-/* ===== Supabase 登录接入：独立遮罩层，不改动原有应用逻辑 ===== */
+/* ===== Supabase 登录 / 注册双模块：本地直开也能用 ===== */
 (function () {
   'use strict';
 
   /* ① 填入你的 Supabase 信息 -------------------------------- */
-  var SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  var SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  var SUPABASE_URL = 'https://hefqyeyzkozbrcwskplk.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_LTfa4pizRBgH906MOVQBlg_E5wIiIJs';
   /* ---------------------------------------------------------- */
 
-  /* 登录遮罩：默认铺满屏幕，避免登录前露出应用内容 */
+  var SESSION_KEY = 'an_supabase_session';
+  var sb = null;
+
+  // 优先使用官方库（若已加载），开启会话持久化
+  try {
+    if (window.supabase && window.supabase.createClient) {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      });
+    }
+  } catch (e) { sb = null; }
+
+  // ---- 界面：登录 / 注册 两个模块 ----
   var mask = document.createElement('div');
   mask.id = 'sb-auth-mask';
-  mask.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#F2F2F7;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;';
+  mask.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#F2F2F7;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;';
   mask.innerHTML = ''
-    + '<div style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:26px 22px 24px;box-shadow:0 8px 30px rgba(0,0,0,.08);box-sizing:border-box;">'
-    + '<div style="text-align:center;font-size:20px;font-weight:700;color:#1C1C1E;margin-bottom:6px;">登录</div>'
-    + '<div style="text-align:center;font-size:13px;color:#8E8E93;line-height:1.6;margin-bottom:20px;">输入 QQ 邮箱与密码<br>首次使用会自动注册</div>'
-    + '<input id="sb-email" type="email" inputmode="email" autocomplete="email" placeholder="QQ邮箱" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:12px;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;">'
-    + '<input id="sb-pass" type="password" autocomplete="current-password" placeholder="密码" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;">'
-    + '<div id="sb-msg" style="min-height:18px;font-size:12.5px;color:#FF3B30;line-height:1.5;margin-bottom:8px;"></div>'
-    + '<button id="sb-btn" style="width:100%;height:44px;border:none;border-radius:10px;background:#07C160;color:#fff;font-size:16px;font-weight:600;">登 录</button>'
+    + '<div style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:24px 22px 22px;box-shadow:0 8px 30px rgba(0,0,0,.08);box-sizing:border-box;">'
+    + '<div style="text-align:center;font-size:20px;font-weight:700;color:#1C1C1E;margin-bottom:16px;">AN</div>'
+    + '<div style="display:flex;background:#EFEFF4;border-radius:10px;padding:3px;margin-bottom:18px;">'
+    + '<button id="sb-tab-login" type="button" style="flex:1;height:36px;border:none;border-radius:8px;background:#07C160;color:#fff;font-size:15px;font-weight:600;">登录</button>'
+    + '<button id="sb-tab-reg" type="button" style="flex:1;height:36px;border:none;border-radius:8px;background:transparent;color:#8E8E93;font-size:15px;font-weight:600;">注册</button>'
+    + '</div>'
+    + '<div id="sb-pane-login">'
+    + '<input id="sb-l-email" type="email" inputmode="email" autocomplete="email" placeholder="QQ邮箱" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:12px;background:#fff;color:#1C1C1E;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;">'
+    + '<input id="sb-l-pass" type="password" autocomplete="current-password" placeholder="密码" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;background:#fff;color:#1C1C1E;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;">'
+    + '<div id="sb-l-msg" style="min-height:18px;font-size:12.5px;color:#FF3B30;line-height:1.5;margin-bottom:8px;"></div>'
+    + '<button id="sb-l-btn" type="button" style="width:100%;height:44px;border:none;border-radius:10px;background:#07C160;color:#fff;font-size:16px;font-weight:600;">登 录</button>'
+    + '</div>'
+    + '<div id="sb-pane-reg" style="display:none;">'
+    + '<input id="sb-r-email" type="email" inputmode="email" autocomplete="email" placeholder="QQ邮箱" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:12px;background:#fff;color:#1C1C1E;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;">'
+    + '<input id="sb-r-pass" type="password" autocomplete="new-password" placeholder="密码（至少6位）" style="width:100%;box-sizing:border-box;padding:12px 14px;margin-bottom:10px;background:#fff;color:#1C1C1E;border:1px solid #D1D1D6;border-radius:10px;font-size:16px;outline:none;-webkit-appearance:none;">'
+    + '<div id="sb-r-msg" style="min-height:18px;font-size:12.5px;color:#FF3B30;line-height:1.5;margin-bottom:8px;"></div>'
+    + '<button id="sb-r-btn" type="button" style="width:100%;height:44px;border:none;border-radius:10px;background:#07C160;color:#fff;font-size:16px;font-weight:600;">注 册</button>'
+    + '</div>'
     + '</div>';
   document.body.appendChild(mask);
 
-  var emailEl = document.getElementById('sb-email');
-  var passEl  = document.getElementById('sb-pass');
-  var msgEl   = document.getElementById('sb-msg');
-  var btn     = document.getElementById('sb-btn');
+  function E(id) { return document.getElementById(id); }
+  var tabLogin = E('sb-tab-login'), tabReg = E('sb-tab-reg');
+  var paneLogin = E('sb-pane-login'), paneReg = E('sb-pane-reg');
+  var lEmail = E('sb-l-email'), lPass = E('sb-l-pass'), lMsg = E('sb-l-msg'), lBtn = E('sb-l-btn');
+  var rEmail = E('sb-r-email'), rPass = E('sb-r-pass'), rMsg = E('sb-r-msg'), rBtn = E('sb-r-btn');
 
-  function setMsg(t) { msgEl.textContent = t || ''; }
-  function setBusy(b) { btn.disabled = !!b; btn.textContent = b ? '请稍候…' : '登 录'; }
   function hideMask() { mask.style.display = 'none'; }
   function showMask() { mask.style.display = 'flex'; }
-
-  var sb = null;
-  try {
-    if (!window.supabase || !window.supabase.createClient) { throw new Error('库未加载'); }
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: true,      // 记住登录状态，重开 APP 免密
-        autoRefreshToken: true,    // 自动续期
-        detectSessionInUrl: false  // APP 内不需要从网址读取
-      }
-    });
-  } catch (e) {
-    setMsg('登录组件加载失败，请检查网络后重新打开 APP');
-    return;
+  function switchTab(isLogin) {
+    paneLogin.style.display = isLogin ? '' : 'none';
+    paneReg.style.display = isLogin ? 'none' : '';
+    tabLogin.style.background = isLogin ? '#07C160' : 'transparent';
+    tabLogin.style.color = isLogin ? '#fff' : '#8E8E93';
+    tabReg.style.background = isLogin ? 'transparent' : '#07C160';
+    tabReg.style.color = isLogin ? '#8E8E93' : '#fff';
+    lMsg.textContent = ''; rMsg.textContent = '';
   }
+  tabLogin.addEventListener('click', function () { switchTab(true); });
+  tabReg.addEventListener('click', function () { switchTab(false); });
 
-  function doLogin() {
-    var email = (emailEl.value || '').trim();
-    var pass = passEl.value || '';
-    if (!email || !pass) { setMsg('请填写邮箱和密码'); return; }
-    setBusy(true); setMsg('');
-    sb.auth.signInWithPassword({ email: email, password: pass }).then(function (r) {
-      if (!r.error && r.data && r.data.session) { hideMask(); return; }
-      // 登录不成功 → 当作新用户注册
-      return sb.auth.signUp({ email: email, password: pass }).then(function (s) {
-        if (s.error) {
-          var m = s.error.message || '';
-          setMsg(/already registered|already exists|registered/i.test(m) ? '密码错误，请重试' : m);
-        } else if (s.data && s.data.session) {
-          hideMask();
-        } else {
-          setMsg('注册成功，请先到邮箱完成验证，再回来登录');
+  // ---- 内置通道：不依赖外部库，本地直接打开也能用 ----
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
+    if (opts.token) headers['Authorization'] = 'Bearer ' + opts.token;
+    return fetch(SUPABASE_URL.replace(/\/$/, '') + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var d = null;
+        try { d = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!r.ok) {
+          var err = new Error((d && (d.msg || d.message || d.error_description)) || ('请求失败(' + r.status + ')'));
+          err.status = r.status;
+          err.code = d && d.code;
+          throw err;
         }
+        return d;
       });
-    }).catch(function () {
-      setMsg('网络异常，请检查网络后重试');
-    }).then(function () {
-      setBusy(false);
     });
   }
+  function saveSession(d) {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        access_token: d.access_token,
+        refresh_token: d.refresh_token,
+        expires_at: Date.now() + ((d.expires_in || 3600) * 1000) - 60000
+      }));
+    } catch (e) {}
+  }
+  function readSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (e) {} }
 
-  btn.addEventListener('click', doLogin);
-  [emailEl, passEl].forEach(function (el) {
-    el.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); doLogin(); }
+  function doSignIn(email, pass) {
+    if (sb) {
+      return sb.auth.signInWithPassword({ email: email, password: pass }).then(function (r) {
+        if (r.error) throw r.error;
+        return r.data && r.data.session;
+      });
+    }
+    return api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pass } })
+      .then(function (d) { saveSession(d); return d; });
+  }
+  function doSignUp(email, pass) {
+    if (sb) {
+      return sb.auth.signUp({ email: email, password: pass }).then(function (r) {
+        if (r.error) throw r.error;
+        return r.data && r.data.session;
+      });
+    }
+    return api('/auth/v1/signup', { method: 'POST', body: { email: email, password: pass } })
+      .then(function (d) { if (d && d.access_token) { saveSession(d); return d; } return null; });
+  }
+  function verifySession() {
+    var s = readSession();
+    if (!s || !s.access_token) return Promise.resolve(false);
+    if (s.expires_at && Date.now() < s.expires_at) {
+      return api('/auth/v1/user', { token: s.access_token }).then(function () { return true; })
+        .catch(function (e) {
+          if (e.status === 401 || e.status === 403) { clearSession(); return false; }
+          return true; // 网络异常不踢人
+        });
+    }
+    if (!s.refresh_token) { clearSession(); return Promise.resolve(false); }
+    return api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } })
+      .then(function (d) { saveSession(d); return true; })
+      .catch(function () { clearSession(); return false; });
+  }
+
+  function errText(e) {
+    var m = (e && (e.message || e.msg)) || '';
+    if (/invalid login credentials|invalid password|email not confirmed/i.test(m)) return '邮箱或密码错误';
+    if (/user already registered|already exists|registered/i.test(m)) return '该邮箱已注册，请直接登录';
+    if (/password should be at least/i.test(m)) return '密码至少 6 位';
+    if (/failed to fetch|networkerror|load failed/i.test(m)) return '网络连接失败，请检查网络后重试';
+    return m || '操作失败，请稍后重试';
+  }
+  function busy(btn, on, text) { btn.disabled = !!on; btn.textContent = on ? '请稍候…' : text; }
+
+  function onLogin() {
+    var email = (lEmail.value || '').trim(), pass = lPass.value || '';
+    if (!email || !pass) { lMsg.textContent = '请填写邮箱和密码'; return; }
+    lMsg.textContent = ''; busy(lBtn, true, '登 录');
+    doSignIn(email, pass).then(function (s) {
+      if (!s) { lMsg.textContent = '登录失败，请重试'; busy(lBtn, false, '登 录'); return; }
+      hideMask();
+    }).catch(function (e) {
+      lMsg.textContent = errText(e); busy(lBtn, false, '登 录');
     });
-  });
+  }
+  function onRegister() {
+    var email = (rEmail.value || '').trim(), pass = rPass.value || '';
+    if (!email || !pass) { rMsg.textContent = '请填写邮箱和密码'; return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { rMsg.textContent = '请输入正确的邮箱地址'; return; }
+    if (pass.length < 6) { rMsg.textContent = '密码至少 6 位'; return; }
+    rMsg.textContent = ''; busy(rBtn, true, '注 册');
+    doSignUp(email, pass).then(function (s) {
+      if (s) { hideMask(); return; }
+      rMsg.style.color = '#07C160';
+      rMsg.textContent = '注册成功，请先到邮箱完成验证，再回来登录';
+      busy(rBtn, false, '注 册');
+      setTimeout(function () { switchTab(true); rMsg.style.color = '#FF3B30'; }, 2500);
+    }).catch(function (e) {
+      rMsg.textContent = errText(e); busy(rBtn, false, '注 册');
+    });
+  }
+  lBtn.addEventListener('click', onLogin);
+  rBtn.addEventListener('click', onRegister);
+  [lEmail, lPass].forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onLogin(); } }); });
+  [rEmail, rPass].forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onRegister(); } }); });
 
-  // 启动检查：已登录直接进入；未登录 / 被封禁则停在登录框
-  sb.auth.getSession().then(function (res) {
-    if (res.data && res.data.session) { hideMask(); }
-  }).catch(function () { showMask(); });
-
-  // 后台 Ban 用户 / 登录失效 → 踢回登录框
-  sb.auth.onAuthStateChange(function (event, session) {
-    if (event === 'SIGNED_OUT' || !session) { showMask(); }
-  });
+  // ---- 启动检查：已登录直接进入；未登录 / 被封禁则停在登录框 ----
+  if (sb) {
+    try {
+      sb.auth.getSession().then(function (res) {
+        if (res.data && res.data.session) hideMask();
+      }).catch(function () { showMask(); });
+      sb.auth.onAuthStateChange(function (event, session) {
+        if (event === 'SIGNED_OUT' || !session) { showMask(); }
+      });
+    } catch (e) {}
+  } else {
+    verifySession().then(function (ok) { if (ok) hideMask(); });
+  }
 })();
 </script>
 </body>
