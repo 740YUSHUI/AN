@@ -1,0 +1,24 @@
+
+/* ── 字体选择卡片：小按钮行 + 下方静态预览图，配色随全局主题 ── */
+.anfp-card{background:var(--wx-white);border:1px solid var(--wx-border);border-radius:12px;padding:12px;margin-top:10px;}
+.anfp-head{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;}
+.anfp-badge{font-size:11px;color:var(--wx-gray);border:1px solid var(--wx-border);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:0 0 auto;}
+.anfp-name{font-size:15px;font-weight:600;margin:0;color:var(--wx-text);white-space:nowrap;flex:0 0 auto;}
+.anfp-meta{font-size:12px;color:var(--wx-gray);white-space:nowrap;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;}
+.anfp-cur{font-size:11px;color:#8A8A8E;background:rgba(235,235,238,.9);border:1px solid rgba(0,0,0,.06);border-radius:999px;padding:2px 8px;white-space:nowrap;flex:0 0 auto;}
+body.night #app .anfp-cur{filter:invert(1) hue-rotate(180deg);}
+.anfp-head .wx-switch{margin-left:4px;flex:0 0 auto;}
+.anfp-preview{display:block;width:100%;height:auto;margin-top:10px;border-radius:8px;border:1px solid var(--wx-border);background:#FFFDF8;}
+/* 夜间模式：整页反色；预览图再反向一次抵消，保持字形与底色不失真 */
+body.night #app .anfp-preview{filter:invert(1) hue-rotate(180deg);}
+/* 字体微调：大小 / 粗细滑块 */
+.anfp-tune{margin-top:10px;padding-top:10px;border-top:0.5px solid var(--wx-border);}
+.anfp-tune-row{display:flex;align-items:center;gap:8px;margin:6px 0;}
+.anfp-tune-label{font-size:12px;color:var(--wx-gray);width:28px;flex:0 0 auto;}
+.anfp-tune-row input[type=range]{flex:1;min-width:0;height:22px;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;}
+.anfp-tune-row input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 3px rgba(70,80,95,.12),0 1px 0 rgba(255,255,255,.6);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);}
+.anfp-tune-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(226,230,238,.78));border:1px solid rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(60,70,90,.22),inset 0 1px 0 rgba(255,255,255,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.anfp-tune-row input[type=range]::-moz-range-track{height:8px;border-radius:999px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 3px rgba(70,80,95,.12);}
+.anfp-tune-row input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(226,230,238,.78));border:1px solid rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(60,70,90,.22);}
+body.night #app .anfp-tune-row input[type=range]{filter:invert(1) hue-rotate(180deg);}
+.anfp-tune-val{font-size:12px;color:var(--wx-text);width:40px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums;}

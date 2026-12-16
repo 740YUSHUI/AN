@@ -1,0 +1,1 @@
+/* 首帧底色：套壳 App 的 WebView 默认底色偏黑，先定成检测页的浅灰，避免启动先黑一下 */html,body{background:#F2F4F8;}
